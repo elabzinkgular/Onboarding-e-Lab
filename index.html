@@ -1069,7 +1069,8 @@ $('#wishForm').onsubmit=e=>{ e.preventDefault(); const t=$('#wishText').value.tr
 /* ---------- Descargar el mural de los deseos en PDF ---------- */
 let downloadsApi = null;
 (async()=>{ try{ downloadsApi = window.claude && await window.claude.use('downloads'); }catch(e){ downloadsApi=null; }
-  if(downloadsApi) $('#pdfBox').style.display=''; })();
+})();
+$('#pdfBox').style.display='';
 function pdfWrap(ctx, text, maxW){
   const words=String(text).split(/\s+/), lines=[]; let line='';
   for(const w of words){ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW && line){ lines.push(line); line=w; } else line=t; }
@@ -1149,12 +1150,13 @@ function pdfBuild(pages,PW,PH){
 $('#pdfBtn').onclick=async()=>{
   const msg=$('#pdfMsg'), btn=$('#pdfBtn');
   if(!S.deseos.length){ msg.textContent='Todavía no hay deseos en el mural.'; return; }
-  if(!downloadsApi){ msg.textContent='La descarga no está disponible en esta vista.'; return; }
   btn.disabled=true; msg.textContent='Preparando el PDF…';
   try{
     const {pages,PW,PH}=await pdfPages(); const blob=pdfBuild(pages,PW,PH);
     const safe=String(S.nombre).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'e-Lab';
-    await downloadsApi.save({filename:'Mural-de-los-deseos-'+safe+'.pdf', data:blob});
+    const fname='Mural-de-los-deseos-'+safe+'.pdf';
+    if(downloadsApi){ await downloadsApi.save({filename:fname, data:blob}); }
+    else { const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=fname; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
     msg.textContent='¡Listo! PDF descargado.';
   }catch(e){
     const c=e&&e.code; msg.textContent = c==='declined' ? 'Descarga cancelada.' : c==='rate_limited' ? 'Espera un momento y vuelve a intentarlo.' : c==='host_unavailable' ? 'Ábrelo en un navegador u ordenador para descargarlo.' : 'No se pudo descargar el PDF.';
